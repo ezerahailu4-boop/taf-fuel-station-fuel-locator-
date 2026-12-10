@@ -20,6 +20,11 @@ export async function handleContactReceived(
 
   const db = getDb();
 
+  const existing = await db.user.findUnique({
+    where: { telegramUserId: tgId },
+    select: { username: true, passwordHash: true },
+  });
+
   // Update or register user with their verified phone number
   const user = await db.user.upsert({
     where: { telegramUserId: tgId },
@@ -27,7 +32,10 @@ export async function handleContactReceived(
       phone: normalized,
       firstName: msg.from?.first_name || contact.first_name || "User",
       lastName: msg.from?.last_name || contact.last_name || null,
-      username: msg.from?.username || null,
+      username:
+        existing?.passwordHash && existing.username
+          ? existing.username
+          : (msg.from?.username ?? existing?.username ?? null),
       isActive: true,
     },
     create: {

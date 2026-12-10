@@ -29,7 +29,17 @@ function map(u: Row): AuthUser {
 export const userRepository: UserRepo = {
   async upsertFromTelegram(tg, now) {
     const telegramUserId = BigInt(tg.id);
-    const row = await getDb().user.upsert({
+    const db = getDb();
+    const existing = await db.user.findUnique({
+      where: { telegramUserId },
+      select: { username: true, passwordHash: true },
+    });
+    const nextUsername =
+      existing?.passwordHash && existing.username
+        ? existing.username
+        : (tg.username ?? existing?.username ?? null);
+
+    const row = await db.user.upsert({
       where: { telegramUserId },
       create: {
         telegramUserId,
@@ -40,11 +50,11 @@ export const userRepository: UserRepo = {
         preferredLocale: tg.language_code?.toLowerCase().startsWith("am") ? "am" : "en",
         lastLoginAt: now,
       },
-      // preferredLocale is deliberately NOT overwritten: the user's choice wins after first login.
+      // preferredLocale and password-login usernames are deliberately preserved.
       update: {
         firstName: tg.first_name,
         lastName: tg.last_name ?? null,
-        username: tg.username ?? null,
+        username: nextUsername,
         languageCode: tg.language_code ?? null,
         lastLoginAt: now,
       },
@@ -130,7 +140,12 @@ export const userRepository: UserRepo = {
         data: {
           firstName: input.first_name || existing.firstName,
           lastName: input.last_name !== undefined ? input.last_name : existing.lastName,
-          username: input.username !== undefined ? input.username : existing.username,
+          username:
+            existing.passwordHash && existing.username
+              ? existing.username
+              : input.username !== undefined
+                ? input.username
+                : existing.username,
           languageCode: input.language_code !== undefined ? input.language_code : existing.languageCode,
           lastLoginAt: now,
         },
