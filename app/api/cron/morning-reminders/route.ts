@@ -14,7 +14,7 @@ function verifyCronSecret(req: NextRequest): boolean {
 }
 
 /**
- * Scheduled daily in the early morning Ethiopian time (06:00 EAT / 03:00 UTC)
+ * Scheduled daily in the early morning Ethiopian time (07:00 EAT / 04:00 UTC)
  * via Vercel Cron to remind each station's assigned operational/branch admins
  * to update their station's fuel status.
  */
